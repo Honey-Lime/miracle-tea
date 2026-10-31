@@ -1,5 +1,6 @@
 const Chat = require("../models/Chat");
 const { notifyAdmin } = require("../services/adminNotificationService");
+const { notifyChat } = require("../services/notifyBotService");
 
 const formatMessage = (message) => ({
   id: message._id,
@@ -77,6 +78,11 @@ exports.sendMyMessage = async (req, res) => {
       "Новое сообщение в чате",
       `Пользователь ${chat.userId?.name || "Клиент"} (${chat.userId?.email || "без email"}) написал сообщение:\n\n${req.body.text || "[фото]"}`,
     ).catch(() => {});
+    notifyChat({
+      chatId: chat._id,
+      name: chat.userId?.name || chat.userId?.email || "Клиент",
+      text: req.body.text || "[фото]",
+    });
     res.status(201).json(formatChat(chat));
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: error.message });

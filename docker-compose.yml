@@ -38,6 +38,10 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    # Сеть edge — для связи с общим ботом уведомлений (notify-bot).
+    networks:
+      default: {}
+      edge:
     mem_limit: 512m
 
   web:
