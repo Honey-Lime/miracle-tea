@@ -221,9 +221,7 @@ async function loadAllPoints() {
   const points = [];
   const batches = chunk(ids, INFO_BATCH);
   for (const group of chunk(batches, INFO_PARALLEL)) {
-    const responses = await Promise.all(
-      group.map((batch) => ozonRequest("/v1/delivery-point/info", { delivery_point_ids: batch })),
-    );
+    const responses = await Promise.all(group.map(loadPointsInfo));
     responses.forEach((info) => {
       (info?.delivery_points || []).forEach((point) => {
         const lat = Number(point.coordinates?.latitude);
@@ -249,6 +247,28 @@ async function loadAllPoints() {
   console.log(`[ozon] загружено пунктов выдачи: ${points.length} из ${ids.length} за ${Math.round((Date.now() - startedAt) / 1000)} с`);
 
   return points;
+}
+
+// /delivery-point/list отдаёт и пункты, которых /delivery-point/info уже не знает, —
+// тогда info отвечает 404 «Не найдены пункты выдачи: id1,id2.» на всю пачку.
+// Убираем эти id и повторяем запрос с остальными.
+async function loadPointsInfo(batch) {
+  let ids = batch;
+
+  for (let attempt = 0; attempt < 3 && ids.length; attempt += 1) {
+    try {
+      return await ozonRequest("/v1/delivery-point/info", { delivery_point_ids: ids });
+    } catch (error) {
+      const message = error instanceof DeliveryApiError && error.status === 404 ? String(error.body?.error?.message || "") : "";
+      const missing = new Set((message.split(":")[1] || "").match(/\d+/g)?.map(Number) || []);
+      const rest = ids.filter((id) => !missing.has(Number(id)));
+      if (!missing.size || rest.length === ids.length) throw error;
+      logOzonResponse("пропускаем пункты, которых нет в /delivery-point/info", [...missing]);
+      ids = rest;
+    }
+  }
+
+  return null;
 }
 
 async function getNearbyPoints(lat, lon) {
