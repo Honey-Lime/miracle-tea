@@ -8,6 +8,14 @@ const ThankYouPage = () => {
   const clearStartedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [paymentInfo] = useState(() => {
+    if (location.state?.postpay) return location.state;
+    try {
+      return JSON.parse(sessionStorage.getItem("lastOrderPayment") || "null");
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     if (clearStartedRef.current) {
@@ -78,7 +86,9 @@ const ThankYouPage = () => {
       <div className="typ-thank-you-content">
         <h1>Спасибо за заказ!</h1>
         <p>
-          Ваш заказ успешно оформлен и оплачен. ID заказа в системе доставки отправлен Вам по почте.
+          {paymentInfo?.postpay
+            ? `Спасибо! После подтверждения оплаты доставки заказ будет передан в службу доставки. Товары оплачиваются при получении: ${paymentInfo.onReceipt} ₽.`
+            : "Спасибо! После подтверждения оплаты заказ будет передан в службу доставки. Номер отправления придёт по почте, если email указан в аккаунте."}
         </p>
         {error && <p className="typ-error">{error}</p>}
         <Link to="/" className="typ-btn btn btn-primary">

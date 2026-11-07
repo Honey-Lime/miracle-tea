@@ -116,13 +116,24 @@ const service = {
       is_postamat: point.type === "terminal",
       price: terminal.price,
       time: terminal.time,
-      payment: { methods: [] },
+      payment: { methods: point.payment_methods || [] },
       workTime: formatSchedule(point.schedule),
       phones: point.contact?.phone ? [point.contact.phone] : [],
       note: point.instruction || "",
     }));
 
     return { terminal, door, terminals };
+  },
+
+  async validatePostpay(deliveryData) {
+    if (deliveryData.type !== "terminal") return;
+    const result = await yandexRequest("/pickup-points/list", {
+      pickup_point_ids: [deliveryData.code],
+      payment_method: "card_on_receipt",
+    });
+    if (!result?.points?.some((point) => point.id === deliveryData.code && point.payment_methods?.includes("card_on_receipt"))) {
+      throw new Error("Выбранный пункт Яндекса не поддерживает оплату при получении. Выберите другой пункт.");
+    }
   },
 
   async createOrder({ deliveryData, orderData, pkg }) {
@@ -151,12 +162,18 @@ const service = {
           count: place.count || 1,
           name: place.name || "Товар",
           article: place.article || "",
-          billing_details: { unit_price: priceKopecks, assessed_unit_price: priceKopecks },
+          billing_details: {
+            unit_price: orderData.payment === "postpay" ? Math.round(place.collectionPrice * 100) : priceKopecks,
+            assessed_unit_price: priceKopecks,
+          },
           place_barcode: barcode,
         };
       }),
       places: [{ physical_dims: physicalDims(pkg), barcode }],
-      billing_info: { payment_method: "already_paid" },
+      billing_info: {
+        payment_method: orderData.payment === "postpay" ? (isTerminal ? "card_on_receipt" : "postpay") : "already_paid",
+        delivery_cost: 0,
+      },
       recipient_info: { first_name: deliveryData.name, phone: deliveryData.phone },
       last_mile_policy: isTerminal ? "self_pickup" : "time_interval",
     });

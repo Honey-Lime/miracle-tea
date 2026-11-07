@@ -192,6 +192,9 @@ exports.updateOrderStatus = async (req, res) => {
     }
 
     order.status = status;
+    if (order.paymentMethod === "postpay" && status === "completed") {
+      order.payment.status = "collected_on_receipt";
+    }
     updatedOrder = await order.save();
 
     if (status === "completed" && previousStatus !== "completed") {

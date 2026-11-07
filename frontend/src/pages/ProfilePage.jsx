@@ -1054,6 +1054,12 @@ const ProfilePage = () => {
                   <span>Итого:</span>
                   <span>{formatPrice(selectedOrder.totalPrice)}</span>
                 </div>
+                {selectedOrder.paymentMethod === "postpay" && (
+                  <div className="prfp-total-row">
+                    <span>Постоплата — товары при получении:</span>
+                    <strong>{formatPrice(Math.max(0, selectedOrder.totalPrice - (selectedOrder.delivery?.price || 0)))}</strong>
+                  </div>
+                )}
               </div>
             </div>
             <div className="modal-actions">

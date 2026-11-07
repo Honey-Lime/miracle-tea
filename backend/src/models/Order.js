@@ -152,6 +152,11 @@ const orderSchema = new mongoose.Schema(
         default: "",
       },
     },
+    paymentMethod: {
+      type: String,
+      enum: ["online", "postpay"],
+      default: "online",
+    },
     payment: {
       PaymentId: {
         type: String,

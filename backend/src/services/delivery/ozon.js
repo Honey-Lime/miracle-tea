@@ -404,6 +404,9 @@ const service = {
   },
 
   async createOrder({ deliveryData, orderData, pkg }) {
+    if (orderData.payment === "postpay") {
+      throw new DeliveryApiError("Постоплата через текущую интеграцию Ozon недоступна");
+    }
     const isTerminal = deliveryData.type === "terminal";
     const address = deliveryData.address || {};
     const phone = normalizePhone(deliveryData.phone);

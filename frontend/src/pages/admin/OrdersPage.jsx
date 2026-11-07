@@ -290,6 +290,13 @@ const OrdersPage = () => {
                   <div className="op-order-payment">
                     <strong>Оплата:</strong>
                     <div className="op-payment-grid">
+                      {order.paymentMethod === "postpay" && (
+                        <div>
+                          <span>Постоплата — товары при получении:</span>
+                          <strong>{formatPrice(Math.max(0, order.totalPrice - (order.delivery?.price || 0)))}</strong>
+                          <span>Онлайн оплачивается доставка: {formatPrice(order.delivery?.price || 0)}</span>
+                        </div>
+                      )}
                       <div>
                         <span>ID платежа:</span>
                         <strong>{order.payment?.PaymentId || "Не указан"}</strong>
@@ -297,7 +304,7 @@ const OrdersPage = () => {
                     </div>
                   </div>
                   <div className="op-order-actions">
-                    {order.status === "created" && (
+                    {order.status === "created" && order.paymentMethod !== "postpay" && (
                       <button
                         className="op-btn-paid"
                         onClick={() => handleUpdateStatus(order.id, "paid")}
@@ -305,7 +312,7 @@ const OrdersPage = () => {
                         Оплачен
                       </button>
                     )}
-                    {order.status === "paid" && (
+                    {(order.status === "paid" || (order.status === "created" && order.paymentMethod === "postpay")) && (
                       <button
                         className="op-btn-shipping"
                         onClick={() => handleUpdateStatus(order.id, "assembled")}

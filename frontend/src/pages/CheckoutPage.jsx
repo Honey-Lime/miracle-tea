@@ -45,6 +45,30 @@ const CheckoutPage = () => {
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState("");
   const [promoChecking, setPromoChecking] = useState(false);
+  const [promoAuthOpen, setPromoAuthOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("online");
+  const supportsPostpay = ["cdek", "yandex"].includes(deliveryData?.service) && (
+    deliveryData?.type === "door" || deliveryData?.payment?.some((method) => ["card_on_receipt", "on_receipt"].includes(method))
+  );
+  const isPostpay = paymentMethod === "postpay" && supportsPostpay;
+
+  useEffect(() => {
+    if (!supportsPostpay) setPaymentMethod("online");
+  }, [supportsPostpay]);
+
+  useEffect(() => {
+    if (!user) setAppliedPromo(null);
+    else setPromoAuthOpen(false);
+  }, [user]);
+
+  useEffect(() => {
+    if (!promoAuthOpen) return;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setPromoAuthOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [promoAuthOpen]);
   const canPay = Boolean(
     deliveryData?.checked && personalDataAccepted && refundPolicyAccepted,
   );
@@ -57,9 +81,11 @@ const CheckoutPage = () => {
   const discountedItemsTotal = Math.max(0, totalPrice - promoDiscount);
   const maxBonusSpent = Math.min(userBonusBalance, Math.floor(discountedItemsTotal * 0.5));
   const requestedBonusSpent = Math.floor(Number(bonusSpent) || 0);
-  const normalizedBonusSpent = Math.min(requestedBonusSpent, maxBonusSpent);
-  const deliveryPrice = deliveryData?.price || 0;
+  const normalizedBonusSpent = user ? Math.min(requestedBonusSpent, maxBonusSpent) : 0;
+  const deliveryPrice = user?.isAdmin && withoutDeliveryPayment ? 0 : deliveryData?.price || 0;
   const finalTotal = Math.max(0, discountedItemsTotal - normalizedBonusSpent) + deliveryPrice;
+  const onReceipt = isPostpay ? Math.round(Math.max(0, discountedItemsTotal - normalizedBonusSpent) * 100) / 100 : 0;
+  const onlineTotal = isPostpay ? deliveryPrice : finalTotal;
   const expectedBonusEarned = useMemo(() => {
     const percent = Number(bonusPercent) || 0;
 
@@ -79,6 +105,10 @@ const CheckoutPage = () => {
 
   const handleApplyPromo = async (event) => {
     event.preventDefault();
+    if (!user || !token) {
+      setPromoAuthOpen(true);
+      return;
+    }
     const code = normalizePromoInput(promoInput);
     if (!code || promoChecking) return;
     setPromoChecking(true);
@@ -137,12 +167,13 @@ const CheckoutPage = () => {
       
 
       const orderData = {
+        paymentMethod: isPostpay ? "postpay" : "online",
         customerType: user && token ? "user" : "guest",
         userId: user?.id || user?._id || null,
         list: cartItemsWithDetails,
         delivery: {
           address: deliveryData?.address || null,
-          price: withoutDeliveryPayment ? 0 : deliveryData?.price || 0,
+          price: deliveryPrice,
           provider: deliveryData?.service || "",
           did: deliveryData?.code || "",
           details: deliveryData,
@@ -217,14 +248,14 @@ const CheckoutPage = () => {
       const paymentResponse = await payment.json();
 
       // Тестовый заказ: банк пропущен, заказ уже оплачен и передан в доставку.
-      if (paymentResponse.testOrder) {
+      if (paymentResponse.completedOrder || paymentResponse.testOrder) {
         await clearCart();
         if (paymentResponse.deliveryError) {
-          addToast(`Тестовый заказ оплачен, но доставка не оформлена: ${paymentResponse.deliveryError}`, "error");
+          addToast(`Заказ оформлен, но доставка требует проверки: ${paymentResponse.deliveryError}`, "error");
         } else {
-          addToast(`Тестовый заказ оформлен, номер в доставке: ${paymentResponse.deliveryId}`, "success");
+          addToast(`Заказ оформлен, номер в доставке: ${paymentResponse.deliveryId}`, "success");
         }
-        navigate("/thank-you", { state: { testOrder: true, orderId: order.id } });
+        navigate("/thank-you", { state: { testOrder: paymentResponse.testOrder, orderId: order.id, postpay: isPostpay, onReceipt } });
         return;
       }
 
@@ -239,6 +270,7 @@ const CheckoutPage = () => {
       // );
 
       await clearCart();
+      sessionStorage.setItem("lastOrderPayment", JSON.stringify({ postpay: isPostpay, onReceipt }));
       window.location.href = paymentResponse.paymentUrl;
 
     } catch (error) {
@@ -258,6 +290,17 @@ const CheckoutPage = () => {
 
   return (
     <div className="chp-checkout-page container">
+      {promoAuthOpen && (
+        <div className="modal-overlay" onClick={() => setPromoAuthOpen(false)}>
+          <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="promo-auth-title" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="modal-close" aria-label="Закрыть" onClick={() => setPromoAuthOpen(false)}>×</button>
+            <h2 id="promo-auth-title">Зарегистрируйтесь и получайте бонусы с покупок</h2>
+            <p>Промокоды доступны после входа в аккаунт.</p>
+            <button autoFocus type="button" className="btn btn-primary" onClick={() => { setPromoAuthOpen(false); openLoginModal("login"); }}>Войти</button>{" "}
+            <button type="button" className="btn btn-secondary" onClick={() => { setPromoAuthOpen(false); openLoginModal("register"); }}>Зарегистрироваться</button>
+          </div>
+        </div>
+      )}
       <h1>Оформление заказа</h1>
       <ol className="chp-steps" aria-label="Шаги оформления заказа">
         <li className="chp-step chp-step--done">Корзина</li>
@@ -330,6 +373,17 @@ const CheckoutPage = () => {
         <div className="chp-checkout-sidebar">
           <div className="chp-final-total">
             <h2>Итого к оплате</h2>
+            <fieldset className="chp-payment-options" disabled={isSubmitting}>
+              <legend>Способ оплаты</legend>
+              <button type="button" className={`btn ${!isPostpay ? "btn-primary" : "btn-secondary"}`} aria-pressed={!isPostpay} onClick={() => setPaymentMethod("online")}>
+                Онлайн
+              </button>{" "}
+              <button type="button" className={`btn ${isPostpay ? "btn-primary" : "btn-secondary"}`} aria-pressed={Boolean(isPostpay)} disabled={!supportsPostpay} onClick={() => setPaymentMethod("postpay")}>
+                Постоплата
+              </button>
+              {isPostpay && <p>Сейчас оплачивается только доставка. Товары — при получении заказа.</p>}
+              {deliveryData?.checked && !supportsPostpay && <p>Для выбранного способа доставки доступна онлайн-оплата. Для постоплаты выберите СДЭК или Яндекс и пункт с оплатой при получении.</p>}
+            </fieldset>
             <div className="chp-total-breakdown">
               <div>
                 <span>Товары: </span>
@@ -345,7 +399,7 @@ const CheckoutPage = () => {
               {Boolean(deliveryData?.price) && (
                 <div>
                   <span>Доставка: </span>
-                  <span>{deliveryData.price} ₽</span>
+                  <span>{deliveryPrice} ₽</span>
                 </div>
               )}
               <div className="chp-promo-control">
@@ -395,13 +449,9 @@ const CheckoutPage = () => {
                     </form>
                   )
                 ) : (
-                  <small>
-                    Есть промокод?{" "}
-                    <button type="button" className="chp-promo-login" onClick={openLoginModal}>
-                      Войдите
-                    </button>
-                    , чтобы применить его.
-                  </small>
+                  <button type="button" className="chp-promo-login" onClick={() => setPromoAuthOpen(true)}>
+                    Применить промокод
+                  </button>
                 )}
               </div>
               {user && (
@@ -438,15 +488,16 @@ const CheckoutPage = () => {
               <div>
                 <span>Оплата:</span>
                 <span>
-                  {user?.isAdmin && testOrder ? "Тестовый заказ (без оплаты)" : "Картой"}
+                  {user?.isAdmin && testOrder ? "Тестовый заказ (без оплаты)" : isPostpay ? "Товары при получении" : "Картой онлайн"}
                   {/* {PAYMENT_OPTIONS.find(
                     (option) => option.value === paymentMethod,
                   )?.label || "Не выбрано"} */}
                 </span>
               </div>
               <div className="chp-grand-total">
-                Всего: {finalTotal} ₽
+                Сейчас к оплате: {Math.round(onlineTotal * 100) / 100} ₽
               </div>
+              {isPostpay && <div><span>При получении: </span><strong>{onReceipt} ₽</strong></div>}
             </div>
 
             <div className="chp-policy-consents" aria-label="Обязательные согласия">
@@ -524,7 +575,7 @@ const CheckoutPage = () => {
               aria-describedby={pendingSteps.length > 0 ? "chp-pending" : undefined}
               onClick={handlePlaceOrder}
             >
-              {isSubmitting ? "Оформляем заказ…" : `Оплатить ${finalTotal} ₽`}
+              {isSubmitting ? "Оформляем заказ…" : onlineTotal === 0 ? "Оформить заказ" : isPostpay ? `Оплатить доставку ${deliveryPrice} ₽` : `Оплатить ${Math.round(finalTotal * 100) / 100} ₽`}
             </button>
           </div>
         </div>

@@ -47,6 +47,7 @@ const PasswordEyeIcon = ({ isOpen }) => (
 const LoginModal = () => {
   const {
     loginModalOpen,
+    loginModalMode,
     forgotPasswordModalOpen,
     passwordResetEmail,
     closeLoginModal,
@@ -300,6 +301,14 @@ const LoginModal = () => {
       }
     }
   }, [forgotPasswordModalOpen, passwordResetEmail]);
+
+  useEffect(() => {
+    if (loginModalOpen && !forgotPasswordModalOpen) {
+      setIsRegister(loginModalMode === "register");
+      setIsForgotPassword(false);
+      setError("");
+    }
+  }, [loginModalOpen, loginModalMode, forgotPasswordModalOpen]);
 
   if (!loginModalOpen) return null;
 

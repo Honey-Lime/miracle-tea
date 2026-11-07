@@ -162,13 +162,22 @@ const service = {
       is_postamat: point.type === "POSTAMAT",
       price: terminal.price,
       time: terminal.time,
-      payment: { methods: [] },
+      payment: { methods: point.have_cashless || point.have_cash ? ["on_receipt"] : [] },
       workTime: point.work_time || "",
       phones: formatPhones(point.phones),
       note: point.address_comment || point.note || "",
     }));
 
     return { terminal: terminals.length ? terminal : null, door, terminals };
+  },
+
+  async validatePostpay(deliveryData) {
+    if (deliveryData.type !== "terminal") return;
+    const points = await cdekRequest("/deliverypoints", { query: { code: deliveryData.code } });
+    const point = points?.find((item) => item.code === deliveryData.code);
+    if (!point || !(point.have_cashless || point.have_cash)) {
+      throw new Error("Выбранный пункт СДЭК не поддерживает оплату при получении. Выберите другой пункт.");
+    }
   },
 
   async createOrder({ deliveryData, orderData, companyData, pkg }) {
@@ -178,6 +187,7 @@ const service = {
       number: String(orderData.id),
       tariff_code: isTerminal ? TARIFF_TERMINAL : TARIFF_DOOR,
       comment: deliveryData.comment || "",
+      delivery_recipient_cost: { value: 0 },
       sender: { name: companyData.senderName, company: companyData.senderCompany, phones: [{ number: companyData.senderPhone }] },
       recipient: { name: deliveryData.name, phones: [{ number: deliveryData.phone }] },
       packages: [
@@ -190,7 +200,7 @@ const service = {
           items: orderData.places.map((place) => ({
             name: place.name || "Товар",
             ware_key: place.article || place.name || "item",
-            payment: { value: 0 },
+            payment: { value: orderData.payment === "postpay" ? place.collectionPrice : 0 },
             cost: Number(place.price) || 0,
             weight: Math.max(1, Math.round((Number(place.weight) || 0) * 1000)),
             amount: place.count || 1,

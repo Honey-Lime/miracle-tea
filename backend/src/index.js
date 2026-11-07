@@ -23,6 +23,7 @@ const { getPopularProducts } = require("./services/popularProductsService");
 const { sendEmail } = require('./services/emailService');
 
 const { SERVICES: DELIVERY_SERVICES, createDeliveryOrder } = require("./services/delivery");
+const { getPaymentAmounts, allocateCollection } = require("./services/orderPayment");
 
 const TERMINAL_KEY = process.env.TERMINAL_KEY;
 const TERMINAL_PASSWORD = process.env.TERMINAL_PASSWORD;
@@ -243,6 +244,8 @@ function buildPaidOrderEmail({ user, order, deliveryId, orderItems }) {
   const promoDiscount = Number(order.promo?.discount) || 0;
   const deliveryPrice = Number(order.delivery?.price) || 0;
   const totalPrice = Number(order.totalPrice) || Math.max(0, itemsTotal - promoDiscount - bonusSpent) + deliveryPrice;
+  const postpay = order.paymentMethod === "postpay";
+  const amounts = getPaymentAmounts(order);
 
   const rowsHtml = orderItems.map((item) => `
     <tr>
@@ -257,7 +260,7 @@ function buildPaidOrderEmail({ user, order, deliveryId, orderItems }) {
 
   const text = [
     `Здравствуйте, ${customerName}.`,
-    `Ваш заказ ${order.id} оформлен и оплачен.`,
+    postpay ? `Ваш заказ ${order.id} оформлен. Доставка оплачена, товары оплачиваются при получении.` : `Ваш заказ ${order.id} оформлен и оплачен.`,
     `ID заказа в кабинете доставки (${deliveryProvider}): ${deliveryId}.`,
     `Адрес доставки: ${deliveryAddress}.`,
     "",
@@ -268,7 +271,8 @@ function buildPaidOrderEmail({ user, order, deliveryId, orderItems }) {
     promoDiscount > 0 ? `Промокод ${order.promo.code}: −${formatRub(promoDiscount)}` : null,
     bonusSpent > 0 ? `Списано бонусов: −${formatRub(bonusSpent)}` : null,
     `Доставка: ${formatRub(deliveryPrice)}`,
-    `Итого оплачено: ${formatRub(totalPrice)}`,
+    `Итого оплачено: ${formatRub(amounts.online / 100)}`,
+    postpay ? `Оплатить при получении: ${formatRub(amounts.onReceipt / 100)}` : null,
   ].filter(Boolean).join("\n");
 
   const html = `
@@ -277,8 +281,8 @@ function buildPaidOrderEmail({ user, order, deliveryId, orderItems }) {
         <div style="background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(35,48,31,0.08);">
           <div style="padding:30px 28px;background:#24301f;color:#ffffff;">
             <div style="font-size:14px;letter-spacing:0.08em;text-transform:uppercase;color:#cdddc3;">Чудо Чай</div>
-            <h1 style="margin:10px 0 0;font-size:28px;line-height:1.25;font-weight:700;">Заказ оплачен</h1>
-            <p style="margin:12px 0 0;color:#e6f0df;font-size:16px;line-height:1.5;">Здравствуйте, ${escapeHtml(customerName)}! Мы получили оплату и уже готовим ваш заказ.</p>
+            <h1 style="margin:10px 0 0;font-size:28px;line-height:1.25;font-weight:700;">${postpay ? "Заказ с постоплатой" : "Заказ оплачен"}</h1>
+            <p style="margin:12px 0 0;color:#e6f0df;font-size:16px;line-height:1.5;">Здравствуйте, ${escapeHtml(customerName)}! ${postpay ? "Доставка оплачена. Товары нужно оплатить при получении." : "Мы получили оплату и уже готовим ваш заказ."}</p>
           </div>
 
           <div style="padding:28px;">
@@ -308,7 +312,8 @@ function buildPaidOrderEmail({ user, order, deliveryId, orderItems }) {
               ${bonusSpent > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:10px;color:#5d7f36;"><span>Списано бонусов</span><strong>−${formatRub(bonusSpent)}</strong></div>` : ""}
               <div style="display:flex;justify-content:space-between;margin-bottom:14px;"><span>Доставка</span><strong>${formatRub(deliveryPrice)}</strong></div>
               <div style="height:1px;background:#e6ebdf;margin:14px 0;"></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:20px;"><span>Итого оплачено</span><strong>${formatRub(totalPrice)}</strong></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:20px;"><span>Итого оплачено</span><strong>${formatRub(postpay ? amounts.online / 100 : totalPrice)}</strong></div>
+              ${postpay ? `<p>Оплатить товары при получении: <strong>${formatRub(amounts.onReceipt / 100)}</strong></p>` : ""}
             </div>
 
             <p style="margin:24px 0 0;color:#6f7b68;line-height:1.5;">Спасибо, что выбрали Чудо Чай. Если появятся вопросы по заказу, просто ответьте на это письмо.</p>
@@ -387,13 +392,13 @@ async function restoreOrderBonuses(order) {
 }
 
 async function markOrderAsPaid(order, paymentUpdate = {}) {
-  const wasAlreadyPaid = order.status === "paid";
+  const wasAlreadyPaid = order.status === "paid" || (order.paymentMethod === "postpay" && order.status !== "payment_pending");
 
   if (!wasAlreadyPaid) {
     await reserveOrderProducts(order);
   }
 
-  order.status = "paid";
+  order.status = order.paymentMethod === "postpay" ? "created" : "paid";
   order.payment = {
     ...order.payment,
     ...paymentUpdate,
@@ -412,7 +417,7 @@ async function markOrderAsPaid(order, paymentUpdate = {}) {
         userId: order.userId,
         status: { $in: PAID_TOTAL_STATUSES },
       }).select("totalPrice");
-      user.total = paidOrders.reduce(
+      if (order.paymentMethod !== "postpay") user.total = paidOrders.reduce(
         (sum, paidOrder) => sum + (paidOrder.totalPrice || 0),
         order.totalPrice,
       );
@@ -608,6 +613,10 @@ async function arrangeDeliveryOrder(orderId, deliveryData)
   }
 
   orderData.dimensions = `${orderData.dimensions}${real_orders * 6}`;
+  if (order.paymentMethod === "postpay") {
+    orderData.payment = "postpay";
+    orderData.places = allocateCollection(orderData.places, getPaymentAmounts(order).onReceipt);
+  }
 
   const deliveryId = await createDeliveryOrder(deliveryData, orderData, companyData);
   return deliveryId;
@@ -622,18 +631,6 @@ async function saveDeliveryIdToOrder(orderId, deliveryId) {
       }
     }
   );
-}
-
-// Выбранная покупателем доставка из виджета.
-function applyOrderDelivery(order, deliveryData) {
-  order.delivery = {
-    ...order.delivery,
-    address: deliveryData.address || order.delivery?.address || null,
-    price: Number(deliveryData.price || order.delivery?.price || 0),
-    provider: deliveryData.service || order.delivery?.provider || "",
-    terminalCode: deliveryData.code || order.delivery?.terminalCode || "",
-    details: deliveryData,
-  };
 }
 
 // После оплаты: заказ в службе доставки и письмо покупателю.
@@ -655,7 +652,7 @@ async function completePaidOrder({ order, user, deliveryData, orderEmailItems })
 
   await sendEmail({
     to: user.email,
-    subject: `${order.isTest ? "[Тест] " : ""}Заказ ${order.id} оформлен и оплачен`,
+    subject: `${order.isTest ? "[Тест] " : ""}Заказ ${order.id} ${order.paymentMethod === "postpay" ? "оформлен с постоплатой" : "оформлен и оплачен"}`,
     text: orderEmail.text,
     html: orderEmail.html,
   });
@@ -684,12 +681,9 @@ app.post('/api/create-payment', async(req, res) => {
   let order = null;
 
   try {
-    const {
-      id,
-      deliveryData
-    } = req.body;
+    const { id } = req.body;
 
-    if (!id || !deliveryData) {
+    if (!id) {
       return res.status(400).json({
         error: "Недостаточно данных для создания платежа",
       });
@@ -701,6 +695,14 @@ app.post('/api/create-payment', async(req, res) => {
       return res.status(404).json({
         error: "Заказ не найден",
       });
+    }
+
+    const deliveryData = order.delivery?.details;
+    if (!deliveryData || order.status !== "payment_pending") {
+      return res.status(400).json({ error: "Заказ не ожидает оплаты или не содержит данных доставки" });
+    }
+    if (order.payment?.PaymentId) {
+      return res.json({ paymentUrl: order.payment.paymentUrl, PaymentId: order.payment.PaymentId });
     }
 
     const user = order.userId ? await User.findById(order.userId) : null;
@@ -723,7 +725,7 @@ app.post('/api/create-payment', async(req, res) => {
       const quantity = Number(item.count);
       const priceRub = Number(item.priceAtOrder) || 0;
       const priceKopecks = Math.round(priceRub * 100);
-      const amountKopecks = Math.round(priceKopecks * quantity);
+      const amountKopecks = Math.round(priceRub * quantity * 100);
 
       if (!quantity || quantity <= 0 || !priceKopecks || priceKopecks <= 0) {
         return res.status(400).json({
@@ -733,8 +735,8 @@ app.post('/api/create-payment', async(req, res) => {
 
       receiptItems.push({
         Name: String(product.name || "Товар").slice(0, 128),
-        Price: priceKopecks,
-        Quantity: quantity,
+        Price: priceKopecks * quantity === amountKopecks ? priceKopecks : amountKopecks,
+        Quantity: priceKopecks * quantity === amountKopecks ? quantity : 1,
         Amount: amountKopecks,
         Tax: TAX,
       });
@@ -758,6 +760,7 @@ app.post('/api/create-payment', async(req, res) => {
     );
 
     const deliveryPriceRub = Number(order.delivery?.price) || 0;
+    if (order.paymentMethod === "postpay") receiptItems.length = 0;
 
     if (deliveryPriceRub > 0) {
       const deliveryAmountKopecks = Math.round(deliveryPriceRub * 100);
@@ -771,7 +774,7 @@ app.post('/api/create-payment', async(req, res) => {
       });
     }
 
-    if (receiptItems.length === 0) {
+    if (receiptItems.length === 0 && order.paymentMethod !== "postpay") {
       return res.status(400).json({
         error: "Нет позиций для формирования чека",
       });
@@ -784,15 +787,17 @@ app.post('/api/create-payment', async(req, res) => {
     }
 
     const receiptAmount = receiptItems.reduce((sum, item) => sum + item.Amount, 0);
+    if (receiptAmount !== getPaymentAmounts(order).online) {
+      return res.status(400).json({ error: "Сумма чека не совпадает с суммой заказа" });
+    }
 
     // Тестовый заказ администратора (флаг ставит только createOrder после проверки
     // isAdmin): банк пропускаем, дальше — как после успешной оплаты.
-    if (order.isTest) {
-      applyOrderDelivery(order, deliveryData);
+    if (order.isTest || (order.paymentMethod === "postpay" && receiptAmount === 0)) {
       await markOrderAsPaid(order, {
-        PaymentId: `test-${order.id}`,
-        status: "test_paid",
-        raw: { testOrder: true },
+        PaymentId: `${order.isTest ? "test" : "free-delivery"}-${order.id}`,
+        status: order.isTest ? "test_paid" : "delivery_paid",
+        raw: { testOrder: Boolean(order.isTest) },
       });
 
       let deliveryId = null;
@@ -804,7 +809,7 @@ app.post('/api/create-payment', async(req, res) => {
         deliveryError = error.message;
       }
 
-      return res.json({ testOrder: true, orderId: order.id, deliveryId, deliveryError });
+      return res.json({ testOrder: Boolean(order.isTest), completedOrder: true, orderId: order.id, deliveryId, deliveryError });
     }
 
     // console.log("TERMINAL_KEY", TERMINAL_KEY);
@@ -819,7 +824,7 @@ app.post('/api/create-payment', async(req, res) => {
       Receipt: {
         Taxation: TAXATION,
         Items: receiptItems,
-        Email: user.email
+        ...(user?.email ? { Email: user.email } : { Phone: deliveryData.phone }),
       },
 
       // SuccessURL: 'https://чудочай.рф/thank-you',
@@ -888,7 +893,6 @@ app.post('/api/create-payment', async(req, res) => {
       raw: result,
     };
 
-    applyOrderDelivery(order, deliveryData);
     await order.save();
 
     // Ответ сервера для React-приложения

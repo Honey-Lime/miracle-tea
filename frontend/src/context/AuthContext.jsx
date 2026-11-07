@@ -24,6 +24,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem("token"));
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginModalMode, setLoginModalMode] = useState("login");
   const [forgotPasswordModalOpen, setForgotPasswordModalOpen] = useState(false);
   const [passwordResetEmail, setPasswordResetEmail] = useState("");
   const isAdmin = user?.isAdmin || false;
@@ -83,7 +84,10 @@ export const AuthProvider = ({ children }) => {
     setUser(updatedUser);
   };
 
-  const openLoginModal = () => setLoginModalOpen(true);
+  const openLoginModal = (mode = "login") => {
+    setLoginModalMode(mode === "register" ? "register" : "login");
+    setLoginModalOpen(true);
+  };
   const openForgotPasswordModal = (email = "") => {
     setPasswordResetEmail(email);
     setForgotPasswordModalOpen(true);
@@ -120,6 +124,7 @@ export const AuthProvider = ({ children }) => {
     updateUser,
     logout,
     loginModalOpen,
+    loginModalMode,
     forgotPasswordModalOpen,
     passwordResetEmail,
     openLoginModal,

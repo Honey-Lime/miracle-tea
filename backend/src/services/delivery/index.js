@@ -138,8 +138,20 @@ async function createDeliveryOrder(deliveryData, orderData, companyData) {
   return String(deliveryId);
 }
 
+async function validatePostpay(deliveryData) {
+  const service = SERVICES[deliveryData?.service];
+  if (!service?.validatePostpay) {
+    throw new Error("Постоплата для этой службы доставки недоступна. Выберите СДЭК или Яндекс Доставку.");
+  }
+  if (!["terminal", "door"].includes(deliveryData.type)) {
+    throw new Error("Выберите способ доставки для постоплаты");
+  }
+  await service.validatePostpay(deliveryData);
+}
+
 module.exports = {
   SERVICES,
+  validatePostpay,
   calculate,
   createDeliveryOrder,
   getServicesSettings,

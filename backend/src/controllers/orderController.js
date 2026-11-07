@@ -11,7 +11,7 @@ const {
 } = require("../services/bonusService");
 const { notifyAdmin } = require("../services/adminNotificationService");
 const { getSamplerSizeGrams } = require("../services/samplerService");
-const { isServiceAvailable } = require("../services/delivery");
+const { isServiceAvailable, validatePostpay } = require("../services/delivery");
 const { PromoError, resolvePromoForOrder } = require("../services/promoService");
 const {
   bindUserReferral,
@@ -167,7 +167,7 @@ const reserveOrderRemains = async (order) => {
 
 // Create a new order
 exports.createOrder = async (req, res) => {
-  const { list, delivery, consents, bonuses, testOrder, withoutDeliveryPayment, promoCode, referralCode } = req.body;
+  const { list, delivery, consents, bonuses, testOrder, withoutDeliveryPayment, promoCode, referralCode, paymentMethod = "online" } = req.body;
   const customerType = req.userId ? "user" : "guest";
 
   try {
@@ -180,6 +180,9 @@ exports.createOrder = async (req, res) => {
     if (delivery?.provider && !(await isServiceAvailable(delivery.provider))) {
       return res.status(400).json({ message: "Выбранная служба доставки сейчас недоступна. Выберите другой способ." });
     }
+    if (!delivery?.details || delivery.provider !== delivery.details.service) {
+      return res.status(400).json({ message: "Подтвердите выбранную службу доставки" });
+    }
 
     const user = req.userId
       ? await User.findById(req.userId).select("bonusBalance isAdmin delivery total referral")
@@ -187,6 +190,20 @@ exports.createOrder = async (req, res) => {
     // Тестовый заказ проходит весь путь обычного (заказ в службе доставки, письмо),
     // но /api/create-payment не обращается к банку и сразу считает его оплаченным.
     const isTestOrder = Boolean(testOrder && user?.isAdmin);
+
+    if (!["online", "postpay"].includes(paymentMethod)) {
+      return res.status(400).json({ message: "Неизвестный способ оплаты" });
+    }
+    if (paymentMethod === "postpay") {
+      try {
+        await validatePostpay({ ...delivery?.details, service: delivery?.provider });
+      } catch (error) {
+        return res.status(400).json({ message: error.message });
+      }
+    }
+    if (!Number.isFinite(Number(delivery?.price)) || Number(delivery.price) < 0) {
+      return res.status(400).json({ message: "Некорректная стоимость доставки" });
+    }
 
     if (testOrder && !isTestOrder) {
       return res.status(403).json({ message: "Тестовый заказ доступен только администратору" });
@@ -260,6 +277,7 @@ exports.createOrder = async (req, res) => {
     const bonusPercent = await getBonusPercent();
     const bonusEarned = req.userId ? calculateBonusEarned(discountedItemsTotal, bonusPercent) : 0;
     const iswithoutDeliveryPayment = Boolean(withoutDeliveryPayment && user?.isAdmin);
+    delivery.price = iswithoutDeliveryPayment ? 0 : Number(delivery.price);
     let totalPrice;
     if(iswithoutDeliveryPayment)
     {
@@ -331,6 +349,7 @@ exports.createOrder = async (req, res) => {
         acceptedAt: consents.acceptedAt || new Date(),
       },
       totalPrice,
+      paymentMethod,
       status: "payment_pending",
       isTest: isTestOrder,
     });
@@ -717,6 +736,9 @@ exports.updateOrderStatus = async (req, res) => {
     }
 
     order.status = status;
+    if (order.paymentMethod === "postpay" && status === "completed") {
+      order.payment.status = "collected_on_receipt";
+    }
     updatedOrder = await order.save();
 
     if (status === "completed" && previousStatus !== "completed") {
