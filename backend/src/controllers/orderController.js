@@ -10,6 +10,7 @@ const {
   refundOrderSpentBonuses,
 } = require("../services/bonusService");
 const { notifyAdmin } = require("../services/adminNotificationService");
+const { notifyOrder } = require("../services/notifyBotService");
 const { getSamplerSizeGrams } = require("../services/samplerService");
 const { isServiceAvailable, validatePostpay } = require("../services/delivery");
 const { PromoError, resolvePromoForOrder } = require("../services/promoService");
@@ -360,6 +361,13 @@ exports.createOrder = async (req, res) => {
       isTestOrder ? "Новый тестовый заказ" : "Новый заказ",
       `Создан ${isTestOrder ? "тестовый " : ""}заказ №${savedOrder._id} на сумму ${savedOrder.totalPrice} ₽`,
     ).catch(() => {});
+
+    const deliveryInfo = savedOrder.delivery?.address
+      ? `\n📦 Доставка: ${typeof savedOrder.delivery.address === "string" ? savedOrder.delivery.address : JSON.stringify(savedOrder.delivery.address)}`
+      : "";
+    notifyOrder(
+      `Новый заказ №${savedOrder._id} на сумму ${savedOrder.totalPrice} ₽${deliveryInfo}`,
+    );
 
     res.status(201).json(savedOrder);
   } catch (error) {
