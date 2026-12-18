@@ -54,6 +54,7 @@ const Header = () => {
             >
               <NavLink to="/" onClick={closeMenu}>Главная</NavLink>
               <NavLink to="/catalog" onClick={closeMenu}>Каталог</NavLink>
+              <NavLink to="/blog" onClick={closeMenu}>Про чай</NavLink>
               <NavLink to="/about" onClick={closeMenu}>О нас</NavLink>
               {user ? (
                 <>

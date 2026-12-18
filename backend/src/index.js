@@ -101,6 +101,7 @@ try {
 
 // Middleware
 app.use(cors());
+app.use("/api/admin/blog", express.json({ limit: "1mb" }));
 app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
@@ -995,6 +996,7 @@ console.log("Routes imported");
 
 // Use routes
 // app.use("/api/payment", paymentRoutes);
+app.use(require("./routes/blog"));
 app.use("/api", seoRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);

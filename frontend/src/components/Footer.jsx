@@ -99,6 +99,7 @@ const Footer = () => {
           <nav className="ftr-section" aria-label="Навигация по сайту">
             <h4>Навигация</h4>
             <Link to="/catalog">Каталог</Link>
+            <Link to="/blog">Про чай</Link>
             <Link to="/about">О нас</Link>
             <Link to="/cart">Корзина</Link>
             <Link to="/profile">Личный кабинет</Link>

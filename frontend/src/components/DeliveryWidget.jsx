@@ -52,7 +52,7 @@ const DeliveryWidget = ({ DADATA_TOKEN, YANDEX_API_KEY, orderWeight, onDeliveryC
 
   const [fieldErrors, setFieldErrors] = useState({});
   const [deliveryLoading, setDeliveryLoading] = useState({});
-  const [hasSelectedDelivery, setHasSelectedDelivery] = useState(false);
+  const [, setHasSelectedDelivery] = useState(false);
   const [output, setOutput] = useState(null);
 
   // Этап 4. Управляем интерфейсом: статусы, загрузка и готовность карты.
@@ -1093,7 +1093,7 @@ const DeliveryWidget = ({ DADATA_TOKEN, YANDEX_API_KEY, orderWeight, onDeliveryC
         await loadYandexMapsScript();
         await window.ymaps3.ready;
 
-        ymaps3.import.registerCdn(
+        window.ymaps3.import.registerCdn(
           "https://cdn.jsdelivr.net/npm/{package}",
           "@yandex/ymaps3-default-ui-theme@latest"
         );

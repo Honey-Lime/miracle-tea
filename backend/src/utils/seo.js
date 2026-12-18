@@ -20,4 +20,4 @@ const slugifyProductName = (name = "") =>
 const getProductPath = (product) =>
   `/tea/${slugifyProductName(product.name)}-${product._id}`;
 
-module.exports = { getProductPath };
+module.exports = { getProductPath, slugifyProductName };

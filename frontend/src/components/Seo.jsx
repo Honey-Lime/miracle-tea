@@ -1,3 +1,5 @@
+import { hit } from "../services/metrics";
+import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
 export const SITE_URL = "https://www.xn--80ahqsxxd.xn--p1ai";
@@ -35,6 +37,11 @@ export const useSeo = ({
   jsonLd,
   enabled = true,
 }) => {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    const loadingProduct = (pathname.startsWith("/tea/") || pathname.startsWith("/product/")) && canonicalPath === "/catalog";
+    if (enabled && !pathname.startsWith("/admin") && !loadingProduct) hit(title);
+  }, [enabled, pathname, search, title, canonicalPath]);
   useEffect(() => {
     if (!enabled) {
       return undefined;
@@ -50,7 +57,7 @@ export const useSeo = ({
       content: noIndex ? "noindex, nofollow" : "index, follow",
     });
     appendTag("link", { rel: "canonical", href: canonicalUrl });
-    appendTag("meta", { property: "og:type", content: "website" });
+    appendTag("meta", { property: "og:type", content: canonicalPath.startsWith("/blog/") ? "article" : "website" });
     appendTag("meta", { property: "og:title", content: title });
     appendTag("meta", { property: "og:description", content: description });
     appendTag("meta", { property: "og:url", content: canonicalUrl });

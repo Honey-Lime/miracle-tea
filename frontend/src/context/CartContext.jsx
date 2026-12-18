@@ -3,8 +3,8 @@ import {
   useState,
   useContext,
   useEffect,
-  useCallback,
 } from "react";
+import { goal } from "../services/metrics";
 import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
 import { useSamplerSettings } from "./SamplerSettingsContext";
@@ -70,7 +70,7 @@ export const CartProvider = ({ children }) => {
       setCartItems([]);
       localStorage.removeItem(CART_OWNER_KEY);
     }
-  }, [user, token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, token]);
 
   const addToCart = async (product, count, isSampler = false) => {
     const unit = product.unit || "grams";
@@ -90,6 +90,7 @@ export const CartProvider = ({ children }) => {
       return;
     }
 
+    if (!(finalCount > 0) || (isSampler && cartItems.some(item => item.pid === product._id && item.isSampler))) return;
     const newItem = {
       pid: product._id,
       name: product.name,
@@ -139,9 +140,10 @@ export const CartProvider = ({ children }) => {
         });
       } catch (error) {
         console.error("Failed to add item to server cart:", error);
-        // Revert local state? For simplicity, we keep local changes.
+        return;
       }
     }
+    goal("cart_add_success");
   };
 
   const removeFromCart = async (pid, isSampler) => {

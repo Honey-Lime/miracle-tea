@@ -310,7 +310,6 @@ const ProductTagItem = ({
   product,
   onAddTag,
   onRemoveTag,
-  allTags,
   tagSearchQuery,
   setTagSearchQuery,
   showTagDropdown,

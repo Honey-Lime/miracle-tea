@@ -1,3 +1,5 @@
+import { goal } from "../services/metrics";
+import Related from "../components/Related";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
@@ -87,24 +89,32 @@ const ProductPage = () => {
     };
   }, [product]);
 
-  useSeo(seo);
+  useSeo(product && product._id !== id ? {enabled:false} : seo);
+  useEffect(() => {
+    if (product?._id && product._id === id) goal("shop_view", {section:"product"});
+  }, [product?._id, id]);
 
   useEffect(() => {
+    let active = true;
+    setError(null);
+    setLoading(true);
     const fetchProduct = async () => {
       try {
         const response = await getProduct(id);
+        if (!active) return;
         setProduct(response.data);
         const unit = response.data.unit || "grams";
         const minCount = unit === "grams" ? 50 : 1;
         setSelectedGrams(response.data.remains < minCount ? response.data.remains : minCount);
       } catch (err) {
-        setError("Не удалось загрузить товар");
+        if (active) setError("Не удалось загрузить товар");
         console.error(err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchProduct();
+    return () => { active = false; };
   }, [id]);
 
   useEffect(() => {
@@ -140,7 +150,6 @@ const ProductPage = () => {
   const handleGramChange = (delta) => {
     if (!product) return;
     const unit = product.unit || "grams";
-    const step = unit === "grams" ? 50 : 1;
     const minCount = unit === "grams" ? 50 : 1;
     const alreadyInCart = cartItems
       .filter((item) => item.pid === product._id)
@@ -409,6 +418,7 @@ const ProductPage = () => {
           <div className="pp-product-description">
             <h3>Описание</h3>
             <p>{product.description}</p>
+            <Related key={id} id={id} />
           </div>
 
           <div className="pp-gram-selection">

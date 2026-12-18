@@ -1,0 +1,131 @@
+.tea-blog {
+  max-width: 1160px;
+  margin: 2rem auto 4rem;
+  padding: 0 1rem;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  color: var(--color-brand);
+}
+.tea-story {
+  max-width: 740px;
+  margin: 2rem auto;
+  font-size: clamp(17px, 2vw, 20px);
+}
+.tea-blog :is(h1, h2, h3) {
+  font-family: "Playfair Display", serif;
+  line-height: 1.22;
+  margin: 1.3em 0 0.6em;
+}
+.tea-blog h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+.tea-blog :is(nav, p, figure, aside, article, img, blockquote, table) {
+  margin-block: 1em;
+}
+.tea-blog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+.tea-grid img {
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+.tea-blog :is(small, figcaption) {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+.tea-blog a {
+  color: var(--color-secondary-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.tea-blog nav > a {
+  display: inline-block;
+  margin: 0.4em 0.65em 0.4em 0;
+}
+.tea-blog :is(ul, ol) {
+  padding-left: 1.5em;
+  list-style: revert;
+}
+.tea-blog li {
+  list-style: inherit;
+}
+.tea-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 1.4rem;
+}
+.tea-blog :is(aside, blockquote, .tea-answer),
+.tea-admin article {
+  background: var(--color-primary-subtle);
+  border-radius: 16px;
+  padding: 1.2em;
+  display: flow-root;
+}
+.tea-story aside img {
+  float: left;
+  max-width: 30%;
+  margin: 0 1em 0.5em 0;
+}
+.tea-table {
+  max-width: 100%;
+  overflow: auto;
+}
+.tea-blog table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.tea-blog :is(td, th) {
+  border: 1px solid var(--color-brand-light);
+  padding: 0.55em;
+  min-width: 9rem;
+}
+.tea-blog :is(input:not([type]), textarea, select) {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid var(--color-brand-light);
+  border-radius: 8px;
+  margin: 0.4rem 0;
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+.tea-blog button {
+  border: none;
+  background: var(--color-brand);
+  color: white;
+  padding: 0.65rem 1rem;
+  border-radius: 9px;
+  margin: 0.35rem 0.35rem 0.35rem 0;
+  cursor: pointer;
+  font: inherit;
+}
+.tea-blog button:disabled {
+  opacity: 0.5;
+}
+.tea-blog :focus-visible {
+  outline: 3px solid var(--color-cta-text);
+  outline-offset: 3px;
+}
+.tea-story :is(p, blockquote) {
+  white-space: pre-line;
+}
+.tea-story > :is(em, strong) {
+  display: block;
+}
+.tea-admin fieldset {
+  border: 0;
+  min-width: 0;
+}
+.tea-admin label {
+  margin-right: 1rem;
+}
+.tea-admin .puf-preview img {
+  margin: 0;
+}
+.tea-admin {
+  max-width: 900px;
+  margin-top: 0;
+}

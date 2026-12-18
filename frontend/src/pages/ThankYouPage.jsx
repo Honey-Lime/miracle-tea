@@ -7,7 +7,7 @@ const ThankYouPage = () => {
   const { clearCart } = useCart();
   const clearStartedRef = useRef(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error] = useState(null);
   const [paymentInfo] = useState(() => {
     if (location.state?.postpay) return location.state;
     try {

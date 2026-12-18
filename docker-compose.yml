@@ -30,6 +30,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "5000"
+      BLOG_TEMPLATE: "http://web/index.html"
       ENABLE_HTTPS: "false"
       MONGODB_URI: mongodb://mongo:27017/miracle_tea
     volumes:

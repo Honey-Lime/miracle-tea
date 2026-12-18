@@ -1,3 +1,4 @@
+import { goal } from "../services/metrics";
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getProducts } from "../services/productService";
@@ -42,6 +43,10 @@ const CatalogPage = () => {
     };
     fetchProducts();
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (!loading && !loadError) goal("shop_view", {section:"catalog"});
+  }, [loading, loadError]);
 
   // Получаем все уникальные теги
   const allTags = [...new Set(products.flatMap((p) => p.tags || []))];

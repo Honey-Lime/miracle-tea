@@ -1,4 +1,5 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { goal, orderCreated } from "../services/metrics";
+import { useRef, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CartContext } from "../context/CartContext";
 import { AuthContext } from "../context/AuthContext";
@@ -37,6 +38,13 @@ const CheckoutPage = () => {
   const [refundPolicyAccepted, setRefundPolicyAccepted] = useState(false);
   const [bonusPercent, setBonusPercent] = useState(0);
   const [bonusSpent, setBonusSpent] = useState(0);
+  const started = useRef(false);
+  useEffect(() => {
+    if (cartItems.length && !started.current) {
+      started.current = true;
+      goal("checkout_start");
+    }
+  }, [cartItems.length]);
   const [testOrder, setTestOrder] = useState(false);
   const [withoutDeliveryPayment, setWithoutDeliveryPayment] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -208,6 +216,7 @@ const CheckoutPage = () => {
       }
 
       const order = await response.json();
+      orderCreated(order, orderData.testOrder);
       clearReferralCode();
       if (normalizedBonusSpent > 0) {
         updateUser({

@@ -5,6 +5,7 @@ import {
   Route,
   useLocation,
 } from "react-router-dom";
+import Blog from "./pages/Blog";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import HomePage from "./pages/HomePage";
@@ -53,6 +54,7 @@ function AppContent() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/blog/*" element={<Blog key={location.pathname + location.search} />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/tea/:product" element={<ProductPage />} />
               <Route path="/product/:id" element={<ProductPage />} />

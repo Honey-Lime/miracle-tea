@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 import { useSeo } from "./Seo";
 
 const getPageSeo = (pathname) => {
-  if (pathname.startsWith("/tea/") || pathname.startsWith("/product/")) {
+  if (pathname.startsWith("/blog") || pathname.startsWith("/tea/") || pathname.startsWith("/product/")) {
     return { enabled: false };
   }
 

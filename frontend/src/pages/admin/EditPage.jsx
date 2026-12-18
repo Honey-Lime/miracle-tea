@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useAuth } from "../../context/AuthContext";
 import AddTeaTab from "./AddTeaTab";
 import SupplyTab from "./SupplyTab";
 import TagsTab from "./TagsTab";

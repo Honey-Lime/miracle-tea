@@ -3,6 +3,7 @@ import { Routes, Route, NavLink } from "react-router-dom";
 import api from "../services/api";
 import OrdersPage from "./admin/OrdersPage";
 import EditPage from "./admin/EditPage";
+import BlogAdmin from "./admin/BlogAdmin";
 import StatisticsTab from "./admin/StatisticsTab";
 import LogsPage from "./admin/LogsPage";
 import SettingsPage from "./admin/SettingsPage";
@@ -46,6 +47,7 @@ const AdminPanel = () => {
           <NavLink to="/admin/customers" className="ap-sidebar-link">
             Клиенты
           </NavLink>
+          <NavLink to="/admin/blog" className="ap-sidebar-link">Про чай</NavLink>
           <NavLink to="/admin/reviews" className="ap-sidebar-link">
             Отзывы {counts.pendingReviews > 0 && <span className="ap-nav-badge">{counts.pendingReviews}</span>}
           </NavLink>
@@ -76,6 +78,7 @@ const AdminPanel = () => {
         <Routes>
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/blog" element={<BlogAdmin />} />
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/chats" element={<ChatsPage />} />
           <Route path="/edit" element={<EditPage />} />

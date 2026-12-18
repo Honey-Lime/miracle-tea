@@ -19,7 +19,10 @@ router.get("/sitemap.xml", async (req, res, next) => {
       .select("_id name updatedAt")
       .sort({ updatedAt: -1 })
       .lean();
+    const articles = await require("../models/Blog").Article.find({live: {$ne:null}}).select("live.slug modified").lean();
     const urls = [
+      { path: "/blog", changefreq: "weekly", priority: "0.8" },
+      ...articles.map(a => ({path: "/blog/"+a.live.slug, lastmod:a.modified.toISOString(), changefreq:"monthly",priority:"0.7"})),
       { path: "/", changefreq: "weekly", priority: "1.0" },
       { path: "/catalog", changefreq: "daily", priority: "0.9" },
       ...products.map((product) => ({
@@ -46,7 +49,7 @@ ${urls
 
     res.set({
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "no-cache",
     });
     res.send(xml);
   } catch (error) {
