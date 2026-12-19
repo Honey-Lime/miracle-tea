@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180" fill="none" stroke="#46602a" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="leaf">
+      <path fill="#e6ead8" d="M0 0Q15-35 60-20Q81-13 100-9Q74-4 60 7Q28 25 0 0Z"/>
+      <path d="M0 0Q28-8 56-8L95-9M12-3Q21-14 32-19M25-5Q36-16 45-18M39-7L55-17M55-8L67-14M13-3Q24 6 35 9M27-5Q38 3 48 5M41-7Q52-1 59 0M56-8L69-5" stroke-width=".8"/>
+    </g>
+  </defs>
+  <path d="M12 161Q75 123 119 92Q151 70 203 48M73 122L70 97M89 112L114 120M130 85L145 53M161 67L188 77" stroke-width="2"/>
+  <use href="#leaf" transform="translate(70 97) rotate(-112) scale(.86)"/>
+  <use href="#leaf" transform="translate(114 120) rotate(24) scale(1.13)"/>
+  <use href="#leaf" transform="translate(145 53) rotate(-56) scale(.56)"/>
+  <use href="#leaf" transform="translate(188 77) rotate(15) scale(1.08)"/>
+  <use href="#leaf" transform="translate(203 48) rotate(-20) scale(.87)"/>
+  <g transform="translate(109 69)" fill="#fffdf5" stroke="#8a5f1e">
+    <path d="M0 0C-25-3-15-35-1-18C10-40 29-19 13-9C38-12 30 16 11 8C23 29-6 34-5 12C-22 30-35 2 0 0Z"/>
+    <circle r="7" fill="#e0b866"/>
+    <path d="M0-11V11M-10-6L10 6M-10 6L10-6"/>
+  </g>
+</svg>

@@ -28,10 +28,6 @@
   height: auto;
   border-radius: 16px;
 }
-.tea-grid img {
-  aspect-ratio: 16/9;
-  object-fit: cover;
-}
 .tea-blog :is(small, figcaption) {
   color: var(--color-text-secondary);
   font-size: 0.9rem;
@@ -51,11 +47,6 @@
 }
 .tea-blog li {
   list-style: inherit;
-}
-.tea-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-  gap: 1.4rem;
 }
 .tea-blog :is(aside, blockquote, .tea-answer),
 .tea-admin article {
@@ -128,4 +119,141 @@
 .tea-admin {
   max-width: 900px;
   margin-top: 0;
+}
+
+/* Лента раздела «Про чай» */
+.tea-feed {
+  max-width: 1040px;
+  margin-inline: auto;
+  --tea-rule: #1f3b2d38;
+}
+.tea-feed .tea-home {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.tea-feed .tea-mast {
+  padding: 1.4rem 30% 2.2rem 0;
+  background: url("/img/tea-sprig.svg") right center / min(29%, 290px) auto no-repeat;
+}
+.tea-feed h1, .tea-feed h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  margin: 0;
+  text-wrap: balance;
+}
+.tea-feed h1 {
+  font-size: clamp(3.4rem, 7vw, 5.5rem);
+}
+.tea-feed p {
+  margin: 0.8rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: clamp(1.05rem, 1.7vw, 1.22rem);
+  line-height: 1.5;
+}
+.tea-feed .tea-topics, .tea-feed .tea-pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 clamp(1.25rem, 3vw, 2.5rem);
+  margin: 0;
+}
+.tea-feed .tea-topics {
+  border-block: 1px solid var(--tea-rule);
+}
+.tea-feed nav > a {
+  margin: 0;
+  padding: 0.85rem 0;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+}
+.tea-feed nav > a[aria-current], .tea-feed nav > a:hover {
+  color: var(--color-brand);
+  box-shadow: inset 0 -3px var(--color-brand);
+}
+.tea-feed .tea-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 35%;
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: clamp(2rem, 6vw, 5rem);
+  margin: 0;
+  padding: clamp(2rem, 4vw, 3.5rem) 0;
+  border-bottom: 1px solid var(--tea-rule);
+}
+.tea-feed .tea-entry img {
+  grid-area: 1 / 2 / 5 / 3;
+  align-self: center;
+  margin: 0;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.tea-byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-self: end;
+  margin-bottom: 1rem;
+  color: var(--color-text-secondary);
+  font-size: 0.94rem;
+}
+.tea-byline span {
+  color: var(--color-cta-text);
+  font-weight: 500;
+}
+.tea-entry h2 {
+  font-size: clamp(2rem, 3.7vw, 3rem);
+}
+.tea-entry h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.tea-entry h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.tea-read {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+  font-weight: 500;
+}
+.tea-read span {
+  font: 1.6rem/1 Georgia, serif;
+}
+.tea-entry:is(:hover, :focus-within) :is(h2, .tea-read), .tea-feed .tea-home:hover {
+  color: var(--color-secondary-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+@media (max-width: 720px) {
+  .tea-feed .tea-mast {
+    padding: 1rem 0 1.5rem;
+    background-size: min(30%, 130px) auto;
+    background-position: right 0.5rem;
+  }
+  .tea-feed .tea-entry {
+    display: block;
+  }
+  .tea-feed .tea-entry img {
+    margin-top: 1.2rem;
+    aspect-ratio: 2 / 1;
+  }
+  .tea-feed .tea-topics {
+    column-gap: 1rem;
+  }
+  .tea-feed .tea-topics a {
+    padding: 0.7rem 0;
+    font-size: 0.95rem;
+  }
 }

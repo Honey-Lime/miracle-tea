@@ -22,6 +22,20 @@ const missing = {
   },
 };
 
+function feedEntry({ live: a, published }, index) {
+  const label = published.toLocaleDateString("ru-RU", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow",
+  });
+  return `<article class="tea-entry">
+    <div class="tea-byline"><time datetime="${published.toISOString()}">${label}</time>
+      <span>${a.topics.map(e).join(" · ")}</span></div>
+    <h2><a href="/blog/${a.slug}">${e(a.title)}</a></h2>
+    ${img(a.cover, a.alt, index > 0)}
+    <p>${e(a.summary)}</p>
+    <span class="tea-read" aria-hidden="true">Читать статью <span>→</span></span>
+  </article>`;
+}
+
 async function listing({ topic, page = "1" }) {
   if (
     !/^[1-9]\d{0,5}$/.test(page) ||
@@ -51,22 +65,24 @@ async function listing({ topic, page = "1" }) {
     (topic ? " · " + topic : "") +
     (page === "1" ? "" : " · Страница " + page);
   const canonicalPath = path(+page, topic);
-  const html = `<a href="/">Главная</a><h1>${e(title)}</h1>
- <nav aria-label="Темы"><a href="/blog">Все статьи</a> ${topics
-   .filter((t) => available.includes(t))
-   .map((t) => `<a href="${path(1, t)}">${t}</a>`)
-   .join(" ")}</nav>
- <div class="tea-grid">${
-   rows
-     .slice(0, 9)
-     .map(
-       ({ live: a, published }, i) =>
-         `<article>${img(a.cover, a.alt, i > 0)}<small>${date(published)} · ${a.topics.join(", ")}</small><h2>${link(a)}</h2><p>${e(a.summary)}</p></article>`,
-     )
-     .join("") ||
-   '<section class="tea-answer"><h2>Как выбрать чай по вкусу?</h2><p>Здесь появятся сравнения сортов, заметки о вкусе и рецепты заваривания. А пока можно выбрать чай в каталоге и начать с пробника.</p><a href="/catalog">Перейти в каталог →</a></section>'
- }</div>
- <nav>${page > 1 ? `<a href="${e(path(page - 1, topic))}">← Назад</a>` : ""} ${rows.length > 9 ? `<a href="${e(path(+page + 1, topic))}">Далее →</a>` : ""}</nav>`;
+  const filters = [undefined, ...topics.filter((t) => available.includes(t))];
+  const html = `<div class="tea-feed">
+    <a class="tea-home" href="/">← Главная</a>
+    <div class="tea-mast">
+      <h1>Про чай</h1>
+      <p>Как выбрать чай по вкусу и заварить его дома</p>
+    </div>
+    ${rows.length ? `<nav class="tea-topics" aria-label="Темы">${filters.map((t) =>
+      `<a href="${path(1, t)}"${topic === t ? ' aria-current="true"' : ""}>${t || "Все статьи"}</a>`
+    ).join("")}</nav>
+    ${rows.slice(0, 9).map(feedEntry).join("")}` :
+    '<section class="tea-answer"><h2>Пока готовим первые статьи</h2><p>Загляните в каталог, чтобы подобрать чай по составу и аромату.</p><a href="/catalog">Перейти в каталог →</a></section>'}
+    ${page > 1 || rows.length > 9 ? `<nav class="tea-pager" aria-label="Страницы">
+      ${page > 1 ? `<a href="${e(path(page - 1, topic))}">← Назад</a>` : ""}
+      <span>Страница ${page}</span>
+      ${rows.length > 9 ? `<a href="${e(path(+page + 1, topic))}">Далее →</a>` : ""}
+    </nav>` : ""}
+  </div>`;
   return {
     html,
     seo: {

@@ -155,6 +155,13 @@ test(
     await call("/blog/pro-puer", 404);
     await save("publish");
     await save("save", { title: "Секрет" });
+    const feed = await (await call("/api/blog")).json();
+    assert(feed.html.includes('href="/blog/pro-puer"'));
+    assert(feed.html.includes('href="/blog" aria-current="true"'));
+    assert(!feed.html.includes("Секрет"));
+    const topic = encodeURIComponent("Улун");
+    const filtered = await (await call("/api/blog?topic=" + topic)).json();
+    assert(filtered.html.includes(`href="/blog?topic=${topic}" aria-current="true"`));
     const html = await (await call("/blog/pro-puer")).text();
     assert(!html.includes("Секрет"));
     assert(html.includes("&lt;script&gt;"));
