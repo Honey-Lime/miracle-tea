@@ -24,6 +24,7 @@ const { sendEmail } = require('./services/emailService');
 
 const { SERVICES: DELIVERY_SERVICES, createDeliveryOrder } = require("./services/delivery");
 const { getPaymentAmounts, allocateCollection } = require("./services/orderPayment");
+const { requestTBank } = require("./services/tbank");
 
 const TERMINAL_KEY = process.env.TERMINAL_KEY;
 const TERMINAL_PASSWORD = process.env.TERMINAL_PASSWORD;
@@ -506,16 +507,7 @@ function waitForPaymentStatus(PaymentId, interval = 20000, maxAttempts = 90) {
           TERMINAL_PASSWORD
         );
 
-        const response = await fetch("https://securepay.tinkoff.ru/v2/GetState", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-          },
-          body: JSON.stringify(checkPaymentData),
-        });
-
-        const result = await response.json();
+        const { result } = await requestTBank("GetState", checkPaymentData);
 
         if (isPaidTBankStatus(result.Status)) {
           resolve({ success: true, data: result });
@@ -863,19 +855,10 @@ app.post('/api/create-payment', async(req, res) => {
       TERMINAL_PASSWORD
     );
 
-    const response = await fetch("https://securepay.tinkoff.ru/v2/Init", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify(paymentData),
-    });
-
-    const result = await response.json();
+    const { ok, result } = await requestTBank("Init", paymentData);
     let PaymentId = result.PaymentId;
 
-    if (!response.ok || result.Success === false) {
+    if (!ok || result.Success === false) {
       console.error("Ошибка создания платежа при ответе банка:", result);
       await restoreOrderProducts(order);
       await restoreOrderBonuses(order);
