@@ -30,6 +30,9 @@ const TERMINAL_KEY = process.env.TERMINAL_KEY;
 const TERMINAL_PASSWORD = process.env.TERMINAL_PASSWORD;
 
 const app = express();
+app.get("/api/ready", (_req, res) => {
+  res.sendStatus(mongoose.connection.readyState === 1 ? 204 : 503);
+});
 const PORT = process.env.PORT || 5000;
 const PAID_TOTAL_STATUSES = ["paid", "assembled", "shipped", "completed"];
 

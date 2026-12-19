@@ -27,6 +27,13 @@ services:
     build: ./backend
     restart: always
     env_file: ./backend/.env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      start_period: 45s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
     environment:
       NODE_ENV: production
       PORT: "5000"
@@ -58,7 +65,13 @@ services:
       edge:
         aliases: [miracle-tea-web]
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     mem_limit: 128m
 
 networks:
