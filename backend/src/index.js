@@ -147,6 +147,9 @@ mongoose
   })
   .then(async () => {
     console.log("MongoDB connected successfully");
+    await require("./content/firstPuer")().catch((err) =>
+      console.error("Could not initialize the first puer article", err),
+    );
     await removeUserPhoneIndex();
   })
   .catch((err) => console.error("MongoDB connection error:", err));
