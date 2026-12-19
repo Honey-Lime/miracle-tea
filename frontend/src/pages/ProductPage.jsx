@@ -5,6 +5,7 @@ import { useParams, Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+import { useStorefront } from "../services/storefront";
 import AdminUserMenu from "../components/AdminUserMenu";
 import PhotoUploadField from "../components/PhotoUploadField";
 import { compressImageFiles } from "../utils/imageCompression";
@@ -17,7 +18,8 @@ const ProductPage = () => {
   const { addToCart, cartItems } = useCart();
   const { samplerSizeGrams } = useSamplerSettings();
   const { user, token, isAdmin } = useAuth();
-  const [product, setProduct] = useState(null);
+  const initial = useStorefront();
+  const [product, setProduct] = useState(initial);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedGrams, setSelectedGrams] = useState(50);
@@ -42,7 +44,7 @@ const ProductPage = () => {
     setLoading(true);
     const fetchProduct = async () => {
       try {
-        const response = await api.get(`/storefront/${id}`);
+        const response = initial?._id === id ? { data: initial } : await api.get(`/storefront/${id}`);
         if (!active) return;
         setProduct(response.data);
         const unit = response.data.unit || "grams";
@@ -57,7 +59,7 @@ const ProductPage = () => {
     };
     fetchProduct();
     return () => { active = false; };
-  }, [id]);
+  }, [id, initial]);
 
   useEffect(() => {
     fetch(`/api/reviews/product/${id}`, {

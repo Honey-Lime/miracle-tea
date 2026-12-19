@@ -2,6 +2,7 @@ import { goal } from "../services/metrics";
 import { useState, useEffect } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../services/api";
+import { useStorefront } from "../services/storefront";
 import { useSeo } from "../components/Seo";
 import { useCart } from "../context/CartContext";
 import { useSamplerSettings } from "../context/SamplerSettingsContext";
@@ -17,6 +18,7 @@ const CatalogPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchParams] = useSearchParams();
   const { pathname } = useLocation();
+  const initial = useStorefront();
   const navigate = useNavigate();
   const [pages, setPages] = useState([]);
   const current = pages.find(page => page.path === pathname.replace(/\/$/, ""));
@@ -27,11 +29,13 @@ const CatalogPage = () => {
   const selectedTag = current?.tag;
 
   useEffect(() => {
+    let active = true;
     const fetchProducts = async () => {
       setLoading(true);
       setLoadError(false);
       try {
-        const { data } = await api.get("/storefront");
+        const data = initial?.pages && !reloadKey ? initial : (await api.get("/storefront")).data;
+        if (!active) return;
         setProducts(data.products);
         setPages(data.pages);
         // Инициализируем количество для каждого товара
@@ -43,14 +47,16 @@ const CatalogPage = () => {
         });
         setGramCounts(initialGrams);
       } catch (error) {
+        if (!active) return;
         console.error("Ошибка загрузки товаров:", error);
         setLoadError(true);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchProducts();
-  }, [reloadKey]);
+    return () => { active = false; };
+  }, [reloadKey, initial]);
 
   useEffect(() => {
     if (!loading && !loadError) goal("shop_view", {section:"catalog"});
@@ -256,7 +262,7 @@ const CatalogPage = () => {
             </button>
           </div>
         ) : (
-          displayedProducts.map((product) => {
+          displayedProducts.map((product, index) => {
             const isGrams = (product.unit || "grams") === "grams";
             const step = isGrams ? 50 : 1;
             const minCount = isGrams ? 50 : 1;
@@ -281,7 +287,7 @@ const CatalogPage = () => {
               >
                 <div className="cp-product-image">
                 {getFirstImage(product) ? (
-                  <img src={getFirstImage(product).url} alt={product.name} loading="lazy" decoding="async" />
+                  <img src={getFirstImage(product).url} alt={product.name} loading={index < 2 ? "eager" : "lazy"} decoding="async" />
                 ) : (
                   <div className="cp-no-image">Нет изображения</div>
                 )}

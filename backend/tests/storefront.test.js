@@ -49,7 +49,7 @@ test("catalog, legacy links, product HTML, sitemap and shared template", async t
     assert.match(html, /BreadcrumbList/);
   }
   const puer = await (await get("/catalog/puer")).text();
-  assert(!puer.includes("Ассам"));
+  assert(!puer.split("</main>")[0].includes("Ассам"));
   assert(puer.includes("Пуэр &lt;test&gt;"));
   assert(puer.includes(getProductPath(product)));
   const old = await get("/catalog?tag=Пуэр&utm_source=tea", 301);
@@ -58,6 +58,10 @@ test("catalog, legacy links, product HTML, sitemap and shared template", async t
   await get("/tea/wrong", 404);
   await get("/product/" + product._id, 301);
   const detail = await (await get(getProductPath(product))).text();
+  const initial = html => JSON.parse(html.match(/id="storefront-data">([^<]+)<\/script>/)[1]);
+  assert.deepEqual(initial(detail), await (await get("/api/storefront/" + product._id)).json());
+  assert.deepEqual(initial(catalog), await (await get("/api/storefront")).json());
+  assert.deepEqual(initial(puer).products, [product]);
   assert.match(detail, /"@type":"Product"/);
   assert(!detail.includes('"</script>"'));
   assert.match(detail, /href="\/catalog\/puer"/);

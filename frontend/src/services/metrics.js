@@ -10,6 +10,20 @@ function send(...args) {
 export function goal(name, params) {
   send("reachGoal", name, params);
 }
+export function measureStorefront() {
+  const section = location.pathname.split("/")[1];
+  if (!["catalog", "tea"].includes(section)) return;
+  const device = window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop";
+  import("web-vitals").then(({ onLCP, onINP, onCLS }) => {
+    function report({ name, value, rating }) {
+      const rounded = name === "CLS" ? Number(value.toFixed(3)) : Math.round(value);
+      send("params", { web_vitals: { [section]: { [device]: { [name]: { [rating]: rounded } } } } });
+    }
+    onLCP(report);
+    onINP(report);
+    onCLS(report);
+  }).catch(() => { /* Keep shopping available if analytics fails to load. */ });
+}
 export function hit(title) {
   try {
     const url = new URL(location.href);

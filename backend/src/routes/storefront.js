@@ -29,17 +29,26 @@ router.get("/about", asyncRoute(async (req, res) => {
     <a href="/catalog">Каталог чая</a></main>`));
 }));
 
-router.get("/api/storefront", asyncRoute(async (req, res) => {
-  const products = await allProducts();
+function catalogData(products, list = products) {
   const pages = [catalog, ...categories(products)].map(item => ({ ...item, seo: catalogSeo(item) }));
-  res.json({ products, pages });
+  return { products: list, pages };
+}
+function productData(product) {
+  return { ...product, seo: productSeo(product),
+    categoryPaths: (product.tags || []).map(tag => category(tag).path) };
+}
+function initialData(data) {
+  return `<script type="application/json" id="storefront-data">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
+}
+
+router.get("/api/storefront", asyncRoute(async (req, res) => {
+  res.json(catalogData(await allProducts()));
 }));
 
 router.get("/api/storefront/:id", asyncRoute(async (req, res) => {
   const product = await findProduct(req.params.id);
   if (!product) return res.status(404).json({ message: "Товар не найден" });
-  res.json({ ...product, seo: productSeo(product),
-    categoryPaths: (product.tags || []).map(tag => category(tag).path) });
+  res.json(productData(product));
 }));
 
 function redirect(req, res, path) {
@@ -64,7 +73,7 @@ router.get(["/catalog", "/catalog/:slug"], asyncRoute(async (req, res) => {
     <nav>${tags.map(t => link(t.path, t.tag)).join(" · ")}</nav>
     <ul>${list.map(p => `<li>${link(getProductPath(p), p.name)} — ${price(p)}</li>`).join("")}</ul>
     </main>`;
-  res.send(await renderDocument({ seo: catalogSeo(item) }, html));
+  res.send(await renderDocument({ seo: catalogSeo(item) }, html, initialData(catalogData(products, list))));
 }));
 
 router.get(["/tea/:slug", "/product/:slug"], asyncRoute(async (req, res) => {
@@ -78,7 +87,7 @@ router.get(["/tea/:slug", "/product/:slug"], asyncRoute(async (req, res) => {
     <h1>${e(product.name)}</h1><p>${e(product.description)}</p>
     <p>${price(product)} · ${product.remains > 0 ? "В наличии" : "Нет в наличии"}</p>
     <nav>${categories([product]).map(t => link(t.path, t.tag)).join(" · ")}</nav></main>`;
-  res.send(await renderDocument({ seo }, html));
+  res.send(await renderDocument({ seo }, html, initialData(productData(product))));
 }));
 
 router.get(/^\/(catalog|tea|product)(\/|$)/, (req, res) => missing(res));

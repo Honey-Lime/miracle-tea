@@ -17,7 +17,7 @@ function crumbs(items) {
     })),
   };
 }
-async function renderDocument(data, body) {
+async function renderDocument(data, body, initial = "") {
   const response = await fetch(
     process.env.BLOG_TEMPLATE || "http://localhost:3003/index.html",
     { signal: AbortSignal.timeout(5000) },
@@ -48,7 +48,7 @@ async function renderDocument(data, body) {
     .replace(
       /<div id="root">(?:<main[^>]*>.*?<\/main>)?<\/div>/s,
       () =>
-        `<div id="root">${body}</div>`,
+        `<div id="root">${body}</div>${initial}`,
     );
 }
 module.exports = { site, e, crumbs, renderDocument };
