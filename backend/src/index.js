@@ -983,6 +983,7 @@ console.log("Routes imported");
 // Use routes
 // app.use("/api/payment", paymentRoutes);
 app.use(require("./routes/blog"));
+app.use(require("./routes/storefront"));
 app.use("/api", seoRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);

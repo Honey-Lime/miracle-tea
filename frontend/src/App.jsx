@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import {
   BrowserRouter as Router,
+  Link,
   Routes,
   Route,
   useLocation,
@@ -31,7 +32,7 @@ import { saveReferralCodeFromSearch } from "./utils/referral";
 function AppContent() {
   const location = useLocation();
   const isAdminPage = location.pathname.startsWith("/admin");
-  const isFullBleedPage = ["/", "/catalog"].includes(location.pathname);
+  const isFullBleedPage = ["/", "/catalog"].includes(location.pathname) || location.pathname.startsWith("/catalog/");
 
   useEffect(() => {
     saveReferralCodeFromSearch(location.search);
@@ -53,7 +54,7 @@ function AppContent() {
           <main className={isFullBleedPage ? undefined : "container"} id="main-content">
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/catalog/:slug?" element={<CatalogPage />} />
               <Route path="/blog/*" element={<Blog key={location.pathname + location.search} />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/tea/:product" element={<ProductPage />} />
@@ -64,6 +65,7 @@ function AppContent() {
               <Route path="/refund-policy" element={<RefundPolicyPage />} />
               <Route path="/thank-you" element={<ThankYouPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="*" element={<section><h1>Страница не найдена</h1><Link to="/catalog">Каталог чая</Link></section>} />
             </Routes>
           </main>
           <Footer />

@@ -73,6 +73,9 @@
 }
 
 .cp-tag-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   flex: 0 0 auto;
   min-height: var(--tap-size);
   padding: var(--space-2) var(--space-4);

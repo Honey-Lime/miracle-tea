@@ -1,7 +1,8 @@
 import { goal } from "../services/metrics";
 import { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { getProducts } from "../services/productService";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import api from "../services/api";
+import { useSeo } from "../components/Seo";
 import { useCart } from "../context/CartContext";
 import { useSamplerSettings } from "../context/SamplerSettingsContext";
 import { getProductPath } from "../utils/productUrl";
@@ -14,21 +15,28 @@ const CatalogPage = () => {
   const [gramCounts, setGramCounts] = useState({});
   const [sortOrder, setSortOrder] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [pages, setPages] = useState([]);
+  const current = pages.find(page => page.path === pathname.replace(/\/$/, ""));
+  const legacy = pages.find(page => page.tag === searchParams.get("tag"));
+  useSeo(current?.seo || { enabled: false });
   const { addToCart, cartItems } = useCart();
   const { samplerSizeGrams } = useSamplerSettings();
-  const selectedTag = searchParams.get("tag") || null;
+  const selectedTag = current?.tag;
 
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
       setLoadError(false);
       try {
-        const response = await getProducts();
-        setProducts(response.data);
+        const { data } = await api.get("/storefront");
+        setProducts(data.products);
+        setPages(data.pages);
         // Инициализируем количество для каждого товара
         const initialGrams = {};
-        response.data.forEach((product) => {
+        data.products.forEach((product) => {
           const minCount = (product.unit || "grams") === "grams" ? 50 : 1;
           initialGrams[product._id] =
             product.remains < minCount ? product.remains : minCount;
@@ -47,9 +55,6 @@ const CatalogPage = () => {
   useEffect(() => {
     if (!loading && !loadError) goal("shop_view", {section:"catalog"});
   }, [loading, loadError]);
-
-  // Получаем все уникальные теги
-  const allTags = [...new Set(products.flatMap((p) => p.tags || []))];
 
   // Фильтруем товары по выбранному тегу
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -76,21 +81,9 @@ const CatalogPage = () => {
     return 0;
   });
 
-  const handleTagChange = (tag) => {
-    const nextSearchParams = new URLSearchParams(searchParams);
-
-    if (tag) {
-      nextSearchParams.set("tag", tag);
-    } else {
-      nextSearchParams.delete("tag");
-    }
-
-    setSearchParams(nextSearchParams);
-  };
-
   const resetFilters = () => {
     setSearchQuery("");
-    handleTagChange(null);
+    navigate("/catalog");
   };
 
   const handleGramChange = (product, delta) => {
@@ -142,17 +135,24 @@ const CatalogPage = () => {
     return firstPhoto || null;
   };
 
+  if (legacy) return <Navigate replace to={legacy.path} />;
+  if (!loading && !loadError && !current) {
+    return <div className="cp-hero"><h1>Категория не найдена</h1><Link to="/catalog">Каталог</Link></div>;
+  }
+
   const hero = (
     <header className="cp-hero">
       <div className="container">
         <nav className="breadcrumbs" aria-label="Хлебные крошки">
           <Link to="/">Главная</Link>
           <span aria-hidden="true"> / </span>
-          <span aria-current="page">Каталог</span>
+          {selectedTag ? <>
+            <Link to="/catalog">Каталог</Link> / <span aria-current="page">{current.name}</span>
+          </> : <span aria-current="page">Каталог</span>}
         </nav>
-        <h1>Качественный чай недорого</h1>
+        <h1>{current?.name || "Каталог чая"}</h1>
         <p className="cp-price-note">
-          Китайский, черный, зеленый и другой листовой чай. Цена указана за 100 г.
+          {current?.intro} Доставка по всей России.
         </p>
       </div>
     </header>
@@ -182,31 +182,15 @@ const CatalogPage = () => {
       {hero}
       <div className="cp-toolbar">
         <div className="container cp-toolbar-inner">
-          {allTags.length > 0 && (
-            <div className="cp-tags-filter" role="group" aria-label="Фильтр по тегам">
-              <button
-                type="button"
-                aria-pressed={!selectedTag}
-                className={`cp-tag-filter-btn ${!selectedTag ? "active" : ""}`}
-                onClick={() => handleTagChange(null)}
-              >
-                Все
-              </button>
-              {allTags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  aria-pressed={selectedTag === tag}
-                  className={`cp-tag-filter-btn ${
-                    selectedTag === tag ? "active" : ""
-                  }`}
-                  onClick={() => handleTagChange(tag)}
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          )}
+          <nav className="cp-tags-filter" aria-label="Категории чая">
+            {pages.map(page => (
+              <Link key={page.path} to={page.path}
+                aria-current={page === current ? "page" : undefined}
+                className={`cp-tag-filter-btn ${page === current ? "active" : ""}`}>
+                {page.tag || "Все"}
+              </Link>
+            ))}
+          </nav>
           <div className="cp-search-filter">
             <label className="visually-hidden" htmlFor="cp-search">Поиск по названию</label>
             <svg className="cp-search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">

@@ -1,3 +1,4 @@
+const { categories } = require("../services/catalog");
 const express = require("express");
 const Product = require("../models/Product");
 const { getProductPath } = require("../utils/seo");
@@ -16,7 +17,7 @@ const escapeXml = (value) =>
 router.get("/sitemap.xml", async (req, res, next) => {
   try {
     const products = await Product.find()
-      .select("_id name updatedAt")
+      .select("_id name tags updatedAt")
       .sort({ updatedAt: -1 })
       .lean();
     const articles = await require("../models/Blog").Article.find({live: {$ne:null}}).select("live.slug modified").lean();
@@ -25,6 +26,8 @@ router.get("/sitemap.xml", async (req, res, next) => {
       ...articles.map(a => ({path: "/blog/"+a.live.slug, lastmod:a.modified.toISOString(), changefreq:"monthly",priority:"0.7"})),
       { path: "/", changefreq: "weekly", priority: "1.0" },
       { path: "/catalog", changefreq: "daily", priority: "0.9" },
+      { path: "/about", changefreq: "monthly", priority: "0.5" },
+      ...categories(products).map(({ path }) => ({ path, changefreq: "daily", priority: "0.8" })),
       ...products.map((product) => ({
         path: getProductPath(product),
         lastmod: product.updatedAt?.toISOString().slice(0, 10),
